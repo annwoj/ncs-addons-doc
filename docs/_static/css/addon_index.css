@@ -49,6 +49,7 @@
 
 /* Generated catalog tables */
 .rst-content table.docutils.addon-overview,
+.rst-content table.docutils.addon-templates-overview,
 .rst-content table.docutils.addon-info,
 .rst-content table.docutils.addon-releases,
 .rst-content table.docutils.addon-compatibility,
@@ -58,6 +59,7 @@
 }
 
 .rst-content table.docutils.addon-overview td,
+.rst-content table.docutils.addon-templates-overview td,
 .rst-content table.docutils.addon-info td,
 .rst-content table.docutils.addon-compatibility td {
   white-space: normal;

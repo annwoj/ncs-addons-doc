@@ -547,33 +547,57 @@ class _Renderer:
             lines += _indent('\n'.join(releases)) + ['']
         return lines
 
+    def _compatible_release_cell(self, addon: Addon, releases: list[Release]) -> str:
+        if not releases:
+            return EMPTY
+        versions = []
+        for release in sorted(releases, key=lambda r: version_key(r.version)):
+            docs_url = addon.release_docs_url(release)
+            text = _link(f'v{release.version}', docs_url) if docs_url else f'v{release.version}'
+            if release.is_preview:
+                text += f' {_badge("preview")}'
+            versions.append(text)
+        return ', '.join(versions)
+
+    def _compatibility_detail_table(self, ncs: str,
+                                    by_ncs: dict[str, list[tuple[Addon, Release]]]) -> list[str]:
+        inner = [
+            '.. list-table::',
+            '   :widths: 42 58',
+            '   :class: addon-compatibility-detail',
+            '',
+            '   * - Add-on',
+            '     - Compatible release',
+        ]
+        for addon in self._standard_addons():
+            matched = [r for a, r in by_ncs[ncs] if a is addon]
+            inner.append(f'   * - {_ref(addon)}')
+            inner.append(f'     - {self._compatible_release_cell(addon, matched)}')
+        inner.append('')
+        return inner
+
     def compatibility(self, _options: dict) -> list[str]:
         by_ncs: dict[str, list[tuple[Addon, Release]]] = {}
         for addon in self._standard_addons():
             for release in addon.releases:
                 by_ncs.setdefault(release.ncs, []).append((addon, release))
 
-        rows = []
+        lines = [
+            '.. list-table::',
+            '   :header-rows: 1',
+            '   :widths: 18 82',
+            '   :class: addon-compatibility',
+            '',
+            '   * - nRF Connect SDK',
+            '     - Compatible add-on releases',
+        ]
         for ncs in sorted(by_ncs, key=version_key, reverse=True):
-            items = []
-            for addon in self._standard_addons():
-                releases = [r for a, r in by_ncs[ncs] if a is addon]
-                if not releases:
-                    continue
-                versions = []
-                for release in sorted(releases, key=lambda r: version_key(r.version)):
-                    docs_url = addon.release_docs_url(release)
-                    text = _link(f'v{release.version}', docs_url) if docs_url else f'v{release.version}'
-                    if release.is_preview:
-                        text += f' {_badge("preview")}'
-                    versions.append(text)
-                items.append(f'* {_ref(addon)}: {", ".join(versions)}')
-            rows.append([_ncs_link(self.ncs, ncs), '\n'.join(items)])
-        return _list_table(
-            rows,
-            header=['nRF Connect SDK', 'Compatible add-on releases'],
-            css_class='addon-compatibility',
-        )
+            lines.append(f'   * - {_ncs_link(self.ncs, ncs)}')
+            lines.append('     -')
+            for inner_line in self._compatibility_detail_table(ncs, by_ncs):
+                lines.append(f'       {inner_line}' if inner_line else '')
+            lines.append('')
+        return lines
 
     def recent(self, options: dict) -> list[str]:
         limit = options.get('limit', 10)
